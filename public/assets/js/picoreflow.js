@@ -14,6 +14,10 @@ var temp_scale_display = "C";
 var kwh_rate = 0.26;
 var currency_type = "EUR";
 
+// Timer variables
+var timer_interval = null;
+var timer_end_time = null;
+
 var protocol = 'ws:';
 if (window.location.protocol == 'https:') {
     protocol = 'wss:';
@@ -551,7 +555,16 @@ $(document).ready(function()
                 if(state=="RUNNING")
                 {
                     $("#nav_start").hide();
+                    $("#nav_timer").hide();
+                    $("#nav_timer_running").hide();
                     $("#nav_stop").show();
+                    
+                    // Cancel any pending timer
+                    if (timer_interval !== null) {
+                        clearInterval(timer_interval);
+                        timer_interval = null;
+                        timer_end_time = null;
+                    }
 
                     graph.live.data.push([x.runtime, x.temperature]);
                     graph.plot = $.plot("#graph_container", [ graph.profile, graph.live ] , getOptions());
@@ -570,6 +583,7 @@ $(document).ready(function()
                 else
                 {
                     $("#nav_start").show();
+                    $("#nav_timer").show();
                     $("#nav_stop").hide();
                     $('#state').html('<p class="ds-text">'+state+'</p>');
                 }
@@ -725,3 +739,137 @@ $(document).ready(function()
 
     }
 });
+
+// Timer Functions
+function parseTimerInput(input) {
+    // Remove extra whitespace and convert to lowercase
+    input = input.trim().toLowerCase();
+    
+    // If just a number, treat as seconds
+    if (/^\d+$/.test(input)) {
+        return parseInt(input);
+    }
+    
+    // Parse number and unit
+    var match = input.match(/^(\d+\.?\d*)\s*(second|seconds|sec|secs|s|minute|minutes|min|mins|m|hour|hours|hr|hrs|h|day|days|d)?$/);
+    
+    if (!match) {
+        return null; // Invalid format
+    }
+    
+    var value = parseFloat(match[1]);
+    var unit = match[2] || 's'; // Default to seconds if no unit
+    
+    var seconds = 0;
+    
+    // Convert to seconds based on unit
+    if (unit.startsWith('s')) {
+        // seconds
+        seconds = value;
+    } else if (unit.startsWith('m')) {
+        // minutes
+        seconds = value * 60;
+    } else if (unit.startsWith('h')) {
+        // hours
+        seconds = value * 3600;
+    } else if (unit.startsWith('d')) {
+        // days
+        seconds = value * 86400;
+    }
+    
+    return Math.floor(seconds);
+}
+
+function formatTime(seconds) {
+    var days = Math.floor(seconds / 86400);
+    var hours = Math.floor((seconds % 86400) / 3600);
+    var mins = Math.floor((seconds % 3600) / 60);
+    var secs = seconds % 60;
+    
+    if (days > 0) {
+        return days + 'd ' + String(hours).padStart(2, '0') + ':' + String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+    } else {
+        return String(hours).padStart(2, '0') + ':' + String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+    }
+}
+
+function updateTimerDisplay() {
+    if (timer_end_time === null) {
+        return;
+    }
+    
+    var now = Date.now();
+    var remaining = Math.floor((timer_end_time - now) / 1000);
+    
+    if (remaining <= 0) {
+        // Timer finished, start the task
+        clearInterval(timer_interval);
+        timer_interval = null;
+        timer_end_time = null;
+        
+        $('#nav_timer_running').hide();
+        $('#nav_start').show();
+        $('#nav_timer').show();
+        
+        // Start the task
+        runTask();
+    } else {
+        $('#timer_countdown').text(formatTime(remaining));
+    }
+}
+
+function startAfterTime() {
+    var input = $('#timer_input').val();
+    
+    if (!input) {
+        alert('Please enter a time value');
+        return;
+    }
+    
+    var seconds = parseTimerInput(input);
+    
+    if (seconds === null) {
+        alert('Invalid time format. Examples:\n- 1000 (seconds)\n- 30 seconds\n- 1 hour\n- 2 days');
+        return;
+    }
+    
+    // Check max 2 days (172800 seconds)
+    if (seconds > 172800) {
+        alert('Timer cannot exceed 2 days');
+        return;
+    }
+    
+    if (seconds < 1) {
+        alert('Timer must be at least 1 second');
+        return;
+    }
+    
+    // Set the end time
+    timer_end_time = Date.now() + (seconds * 1000);
+    
+    // Hide start buttons and input, show countdown
+    $('#nav_start').hide();
+    $('#nav_timer').hide();
+    $('#nav_timer_running').show();
+    
+    // Update display immediately
+    updateTimerDisplay();
+    
+    // Start the countdown interval
+    timer_interval = setInterval(updateTimerDisplay, 1000);
+}
+
+function cancelTimer() {
+    if (timer_interval !== null) {
+        clearInterval(timer_interval);
+        timer_interval = null;
+    }
+    
+    timer_end_time = null;
+    
+    // Show start buttons again
+    $('#nav_timer_running').hide();
+    $('#nav_start').show();
+    $('#nav_timer').show();
+    $('#timer_input').val('');
+}
