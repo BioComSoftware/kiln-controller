@@ -63,6 +63,14 @@
      <button type="button" class="btn btn-default" style="visibility: hidden;"  onclick="runTaskSimulation();">Simulate</button>
      <button type="button" class="btn btn-success" data-toggle="modal" data-target="#jobSummaryModal"><span class="glyphicon glyphicon-play"></span> Start</button>
     </div>
+    <div id="nav_timer" class="btn-group" style="display:none; margin-left: 10px;">
+     <input type="text" id="timer_input" class="form-control" placeholder="e.g. 1 hour, 30 mins" style="width: 150px; display: inline-block; height: 34px;" />
+     <button type="button" class="btn btn-info" onclick="startAfterTime()"><span class="glyphicon glyphicon-time"></span> Start after time</button>
+    </div>
+    <div id="nav_timer_running" style="display:none; margin-left: 10px;">
+     <span class="label label-info" style="font-size: 14px; padding: 8px 12px;">Starting in: <span id="timer_countdown">--:--:--</span></span>
+     <button type="button" class="btn btn-warning btn-sm" onclick="cancelTimer()" style="margin-left: 5px;"><span class="glyphicon glyphicon-remove"></span> Cancel</button>
+    </div>
     <button id="nav_stop" type="button" class="btn btn-danger" onclick="abortTask()" style="display:none" ><span class="glyphicon glyphicon-stop"></span> Stop</button>
    </div>
     <div id="edit" style="display:none;">
